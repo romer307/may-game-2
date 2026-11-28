@@ -2,6 +2,412 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⛏ Блочный мир 3.0</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    background: #1a1a2e;
+    color: #fff;
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  #top-bar {
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    background: #16213e;
+    border-bottom: 2px solid #0f3460;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #hearts {
+    font-size: 18px;
+    letter-spacing: 1px;
+    background: rgba(0,0,0,0.35);
+    padding: 4px 8px;
+    border-radius: 10px;
+  }
+  #score {
+    font-size: 14px;
+    font-weight: bold;
+    color: #ffd700;
+    background: rgba(0,0,0,0.35);
+    padding: 5px 8px;
+    border-radius: 10px;
+  }
+  #blocks-bar {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    background: #2a2a4a;
+    color: white;
+    border: 2px solid #4a4a7a;
+    border-radius: 10px;
+    padding: 6px 9px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn:active {
+    transform: scale(0.95);
+  }
+  .btn.active {
+    background: #4ecca3;
+    color: #1a1a2e;
+    border-color: #fff;
+  }
+  #game-container {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #87CEEB;
+    overflow: hidden;
+    transition: background 2s ease;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #controls {
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: #16213e;
+    border-top: 2px solid #0f3460;
+    gap: 8px;
+  }
+  .move-group, .action-group {
+    display: flex;
+    gap: 10px;
+  }
+  .ctrl-btn {
+    width: 66px;
+    height: 66px;
+    border-radius: 18px;
+    font-size: 26px;
+    background: #2a2a4a;
+    color: white;
+    border: 3px solid #5a5a8a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #0f1526;
+  }
+  .ctrl-btn:active, .ctrl-btn.pressed {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 #0f1526;
+    background: #4ecca3;
+    color: #1a1a2e;
+  }
+  .mode-btn {
+    width: auto;
+    padding: 0 12px;
+    font-size: 15px;
+    font-weight: bold;
+  }
+  .attack-btn {
+    background: #8b1e3f;
+    border-color: #ff4d6d;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    z-index: 10;
+  }
+  #overlay h2 {
+    font-size: 32px;
+    color: #ff4d4d;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <div id="stats">
+    <div id="hearts">❤️❤️❤️❤️❤️</div>
+    <div id="score">⭐ 0</div>
+  </div>
+  <div id="blocks-bar">
+    <button class="btn block-btn active" data-type="1">🌿 <span id="inv-1">5</span></button>
+    <button class="btn block-btn" data-type="2">🟫 <span id="inv-2">5</span></button>
+    <button class="btn block-btn" data-type="3">⬜ <span id="inv-3">5</span></button>
+    <button class="btn block-btn" data-type="5">🍎 <span id="inv-5">2</span></button>
+  </div>
+  <button class="btn" id="new-world-btn">↻ Мир</button>
+</div>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+  <div id="overlay">
+    <h2>💀 Вы погибли!</h2>
+    <p id="final-score" style="font-size: 18px; margin: 0;">Счёт: 0</p>
+    <button class="btn" id="respawn-btn" style="font-size: 20px; padding: 12px 24px;">Возродиться</button>
+  </div>
+</div>
+
+<div id="controls">
+  <div class="move-group">
+    <button class="ctrl-btn" id="btn-left">◀</button>
+    <button class="ctrl-btn" id="btn-right">▶</button>
+  </div>
+  <div class="action-group">
+    <button class="ctrl-btn attack-btn" id="btn-attack">⚔️</button>
+    <button class="ctrl-btn mode-btn" id="btn-mode">⛏ Копать</button>
+    <button class="ctrl-btn" id="btn-jump">⬆</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const container = document.getElementById('game-container');
+
+const COLS = 22;
+const ROWS = 15;
+let TILE = 32;
+
+let world = [];
+let selectedBlock = 1;
+let touchMode = 'mine';
+let score = 0;
+let timeTicks = 0;
+let isNight = false;
+
+// Инвентарь игрока
+let inventory = { 1: 5, 2: 5, 3: 5, 5: 2 };
+
+const player = {
+  x: 0,
+  y: 0,
+  w: 22,
+  h: 28,
+  vx: 0,
+  vy: 0,
+  speed: 4,
+  jumpPower: -9.5,
+  grounded: false,
+  hp: 5,
+  maxHp: 5,
+  invuln: 0,
+  highestY: 0,
+  facing: 1,
+  attackTimer: 0
+};
+
+let slimes = [];
+const keys = { left: false, right: false, jump: false };
+
+function resize() {
+  canvas.width = container.clientWidth;
+  canvas.height = container.clientHeight;
+  TILE = Math.min(canvas.width / COLS, canvas.height / ROWS);
+  player.w = TILE * 0.65;
+  player.h = TILE * 0.85;
+}
+window.addEventListener('resize', resize);
+
+function updateUI() {
+  const heartsEl = document.getElementById('hearts');
+  let str = '';
+  for (let i = 0; i < player.maxHp; i++) {
+    str += i < player.hp ? '❤️' : '🖤';
+  }
+  heartsEl.textContent = str;
+  document.getElementById('score').textContent = '⭐ ' + score;
+  document.getElementById('inv-1').textContent = inventory[1];
+  document.getElementById('inv-2').textContent = inventory[2];
+  document.getElementById('inv-3').textContent = inventory[3];
+  document.getElementById('inv-5').textContent = inventory[5];
+}
+
+function damagePlayer(amount) {
+  if (player.invuln > 0 || player.hp <= 0) return;
+  player.hp = Math.max(0, player.hp - amount);
+  player.invuln = 60;
+  updateUI();
+  if (player.hp <= 0) {
+    document.getElementById('final-score').textContent = 'Ваш счёт: ⭐ ' + score;
+    document.getElementById('overlay').style.display = 'flex';
+  }
+}
+
+function healPlayer(amount) {
+  if (player.hp >= player.maxHp || player.hp <= 0 || inventory[5] <= 0) return false;
+  inventory[5]--;
+  player.hp = Math.min(player.maxHp, player.hp + amount);
+  updateUI();
+  return true;
+}
+
+function spawnSlime() {
+  if (slimes.length >= 4) return;
+  const col = Math.floor(Math.random() * (COLS - 4)) + 2;
+  // Не спавнить прямо на игроке
+  if (Math.abs(col * TILE - player.x) < TILE * 4) return;
+
+  slimes.push({
+    x: col * TILE,
+    y: TILE,
+    w: TILE * 0.75,
+    h: TILE * 0.6,
+    vx: 0,
+    vy: 0,
+    hp: 2,
+    jumpCooldown: 60 + Math.floor(Math.random() * 60),
+    hurtTimer: 0
+  });
+}
+
+function generateWorld() {
+  world = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  let groundHeight = 7;
+
+  for (let x = 0; x < COLS; x++) {
+    groundHeight += Math.floor(Math.random() * 3) - 1;
+    groundHeight = Math.max(5, Math.min(10, groundHeight));
+
+    for (let y = groundHeight; y < ROWS; y++) {
+      if (y === ROWS - 1 && x > 3 && x < COLS - 3 && Math.random() < 0.35) {
+        world[y][x] = 4; // Лава
+      } else if (y === groundHeight) {
+        world[y][x] = 1; // Трава
+      } else if (y < groundHeight + 3) {
+        world[y][x] = 2; // Земля
+      } else {
+        world[y][x] = 3; // Камень
+      }
+    }
+  }
+  score = 0;
+  inventory = { 1: 5, 2: 5, 3: 5, 5: 2 };
+  spawnPlayer();
+}
+
+function spawnPlayer() {
+  player.hp = player.maxHp;
+  player.invuln = 0;
+  slimes = [];
+  updateUI();
+  document.getElementById('overlay').style.display = 'none';
+
+  const spawnCol = 2;
+  player.x = spawnCol * TILE + (TILE - player.w) / 2;
+  player.y = 0;
+  player.vx = 0;
+  player.vy = 0;
+  player.highestY = 0;
+  spawnSlime();
+}
+
+// Удар мечом
+function performAttack() {
+  if (player.hp <= 0 || player.attackTimer > 0) return;
+  player.attackTimer = 15;
+
+  const reach = TILE * 1.6;
+  const hitX = player.facing === 1 ? player.x + player.w : player.x - reach;
+  const hitY = player.y - 5;
+  const hitW = reach;
+  const hitH = player.h + 10;
+
+  for (let i = slimes.length - 1; i >= 0; i--) {
+    const s = slimes[i];
+    if (hitX < s.x + s.w && hitX + hitW > s.x &&
+        hitY < s.y + s.h && hitY + hitH > s.y) {
+      s.hp--;
+      s.hurtTimer = 15;
+      s.vy = -5;
+      s.vx = player.facing * 6;
+
+      if (s.hp <= 0) {
+        slimes.splice(i, 1);
+        score += 10;
+        // С шансом 50% выпадает яблоко
+        if (Math.random() < 0.5) {
+          inventory[5]++;
+        }
+        updateUI();
+      }
+    }
+  }
+}
+
+function bindHoldButton(id, keyName) {
+  const btn = document.getElementById(id);
+  const press = (e) => {
+    e.preventDefault();
+    keys[keyName] = true;
+    btn.classList.add('pressed');
+  };
+  const release = (e) => {
+    e.preventDefault();
+    keys[keyName] = false;
+    btn.classList.remove('pressed');
+  };
+  btn.addEventListener('mousedown', press);
+  btn.addEventListener('touchstart', press, { passive: false });
+  btn.addEventListener('mouseup', release);
+  btn.addEventListener('mouseleave', release);
+  btn.addEventListener('touchend', release);
+  btn.addEventListener('touchcancel', release);
+}
+
+bindHoldButton('btn-left', 'left');
+bindHoldButton('btn-right', 'right');
+bindHoldButton('btn-jump', 'jump');
+
+const attackBtn = document.getElementById('btn-attack');
+attackBtn.addEventListener('touchstart', (e) => { e.preventDefault(); performAttack(); }, { passive: false });
+attackBtn.addEventListener('mousedown', (e) => { e.preventDefault(); performAttack(); });
+
+const modeBtn = document.getElementById('btn-mode');
+modeBtn.addEventListener('click', () => {
+  if (touchMode === 'mine') {
+    touchMode = 'build';
+    modeBtn.textContent = '🧱 Строить';
+    modeBtn.style.background = '#e94560';
+   <!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Блочный мир</title>
 <style>
